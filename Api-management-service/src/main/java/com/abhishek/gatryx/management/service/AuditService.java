@@ -1,55 +1,58 @@
 package com.abhishek.gatryx.management.service;
 
+import com.abhishek.gatryx.management.Repository.ControlPlaneAuditRecordRepository;
+import com.abhishek.gatryx.management.entity.ControlPlaneAuditRecord;
 import com.abhishek.gatryx.management.entity.Organization;
-import org.springframework.jdbc.core.JdbcTemplate;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 
 @Service
 public class AuditService {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final ControlPlaneAuditRecordRepository auditRecordRepository;
 
-    public AuditService(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public AuditService(ControlPlaneAuditRecordRepository auditRecordRepository) {
+        this.auditRecordRepository = auditRecordRepository;
     }
 
-    public void record(Organization organization,
-                       String action,
-                       String resourceType,
-                       String resourceId,
-                       long startedAt,
-                       String details) {
+    public void record(Organization organization, String action,
+                       String resourceType, String resourceId,
+                       long startedAt, String details) {
+
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String actor = authentication == null ? "SYSTEM" : authentication.getName();
-        if (actor == null || actor.isBlank()) {
-            actor = "SYSTEM";
-        }
-        if (actor.length() > 100) {
-            actor = actor.substring(0, 100);
+
+        String actor = authentication == null ? "system" : authentication.getName();
+
+        ControlPlaneAuditRecord record = new ControlPlaneAuditRecord();
+        record.setOrganization(organization);
+        record.setActor(actor);
+        record.setAction(action);
+        record.setResourceType(resourceType);
+        record.setResourceId(resourceId);
+        record.setCorrelationId(getCorrelationId());
+        record.setDurationMs((System.nanoTime() - startedAt) / 1000000);
+        record.setResult("SUCCESS");
+        record.setDetails(details);
+        record.setCreatedAt(LocalDateTime.now());
+
+        auditRecordRepository.save(record);
+    }
+
+    private String getCorrelationId() {
+        if(!(RequestContextHolder.getRequestAttributes()
+                instanceof ServletRequestAttributes)) {
+            return null;
         }
 
-        Long organizationId = organization == null ? null : organization.getId();
-        long durationMs = Math.max(0L, (System.nanoTime() - startedAt) / 1_000_000L);
-
-        jdbcTemplate.update("""
-                INSERT INTO control_plane_audit_records
-                    (organization_id, actor, action, resource_type, resource_id,
-                     correlation_id, duration_ms, result, details, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                organizationId,
-                actor,
-                action,
-                resourceType,
-                resourceId,
-                null,
-                durationMs,
-                "SUCCESS",
-                details,
-                LocalDateTime.now());
+        HttpServletRequest request = ((ServletRequestAttributes)
+                RequestContextHolder.getRequestAttributes())
+                .getRequest();
+        return request.getHeader("X-Correlation-ID");
     }
 }
