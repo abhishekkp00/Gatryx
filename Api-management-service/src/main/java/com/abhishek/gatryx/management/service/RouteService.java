@@ -30,20 +30,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-
 @Service
 public class RouteService {
 
     private final ApiRouteRepository apiRouteRepository;
     private final RouteConfigurationVersionRepository versionRepository;
-    private final ControlPlaneAuditRecord auditRecordRepository;
+    private final ControlPlaneAuditRecordRepository auditRecordRepository;
     private final TenantContext tenantContext;
     private final AuditService auditService;
     private final ObjectMapper objectMapper;
 
     public RouteService(ApiRouteRepository apiRouteRepository,
                         RouteConfigurationVersionRepository versionRepository,
-                        ControlPlaneAuditRecord auditRecordRepository, TenantContext tenantContext,
+                        ControlPlaneAuditRecordRepository auditRecordRepository, TenantContext tenantContext,
                         AuditService auditService, ObjectMapper objectMapper) {
         this.apiRouteRepository = apiRouteRepository;
         this.versionRepository = versionRepository;
