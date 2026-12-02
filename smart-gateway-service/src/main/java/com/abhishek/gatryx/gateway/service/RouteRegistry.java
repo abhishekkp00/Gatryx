@@ -1,6 +1,7 @@
 package com.abhishek.gatryx.gateway.service;
 
 import com.abhishek.gatryx.gateway.dto.responsedto.GatewayRoute;
+import com.abhishek.gatryx.gateway.model.CompiledRoute;
 import org.springframework.http.server.PathContainer;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.pattern.PathPattern;
